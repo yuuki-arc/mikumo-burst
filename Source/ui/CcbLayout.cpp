@@ -5,6 +5,16 @@ using namespace ax::extension;
 
 namespace
 {
+    /// ブラウザではフォントが無い場合に備えて日本語フォントを後ろに並べる（CSS の font-family として渡される）
+    std::string systemFontName(const std::string& fontName)
+    {
+#if AX_TARGET_PLATFORM == AX_PLATFORM_WASM
+        return fontName + ", \"Hiragino Sans\", \"Hiragino Kaku Gothic ProN\", Meiryo, \"Noto Sans JP\", sans-serif";
+#else
+        return fontName;
+#endif
+    }
+
     /// ControlButton のタップを std::function に中継する
     class ButtonCallback : public Object
     {
@@ -68,7 +78,7 @@ namespace CcbLayout
                              float py,
                              std::function<void()> onTap)
     {
-        auto label = Label::createWithSystemFont(title, style.fontName, style.fontSize);
+        auto label = Label::createWithSystemFont(title, systemFontName(style.fontName), style.fontSize);
         auto background = ui::Scale9Sprite::create(style.bgNormal);
         auto button = ControlButton::create(label, background);
 
