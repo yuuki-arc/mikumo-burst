@@ -55,3 +55,7 @@ AppResources
 Classes/core/DefineParameters.h
 proj.android/res/values/defineParameters.xml
 proj.android/ant.properties
+
+# Axmol build output
+build/
+build_*/
