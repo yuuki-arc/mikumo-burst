@@ -1,0 +1,88 @@
+# ブラウザ（WebAssembly）版をビルドし、master への push で GitHub Pages に公開する
+name: Web build
+
+on:
+  push:
+    branches: [master, epic/browser]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: web-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  AXMOL_VERSION: v2.11.8
+  AXSLCC_VERSION: 1.14.0
+  EMSDK_VERSION: 3.1.73
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Ninja
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ninja-build
+
+      - name: Checkout Axmol
+        run: git clone --depth 1 --branch "$AXMOL_VERSION" https://github.com/axmolengine/axmol.git "$RUNNER_TEMP/axmol"
+
+      - name: Install axslcc (shader compiler)
+        run: |
+          mkdir -p "$RUNNER_TEMP/axslcc"
+          curl -sSL "https://github.com/axmolengine/axslcc/releases/download/v${AXSLCC_VERSION}/axslcc-${AXSLCC_VERSION}-linux.tar.gz" \
+            | tar xz -C "$RUNNER_TEMP/axslcc"
+
+      - uses: mymindstorm/setup-emsdk@v14
+        with:
+          version: ${{ env.EMSDK_VERSION }}
+          actions-cache-folder: emsdk-cache
+
+      - name: Configure
+        env:
+          AX_ROOT: ${{ runner.temp }}/axmol
+        run: |
+          emcmake cmake -S . -B build_wasm -G Ninja -DCMAKE_BUILD_TYPE=Release \
+            -DAXSLCC_EXE="$RUNNER_TEMP/axslcc/axslcc" \
+            -DAX_WASM_THREADS=0 \
+            -DAX_ENABLE_EXT_SPINE=OFF -DAX_ENABLE_EXT_DRAGONBONES=OFF -DAX_ENABLE_EXT_COCOSTUDIO=OFF \
+            -DAX_ENABLE_EXT_FAIRYGUI=OFF -DAX_ENABLE_EXT_IMGUI=OFF -DAX_ENABLE_EXT_INSPECTOR=OFF \
+            -DAX_ENABLE_EXT_SDFGEN=OFF -DAX_ENABLE_EXT_LUA=OFF -DAX_ENABLE_EXT_PARTICLE3D=OFF \
+            -DAX_ENABLE_EXT_PHYSICS_NODE=OFF -DAX_ENABLE_EXT_ASSETMANAGER=OFF -DAX_ENABLE_3D=OFF \
+            -DAX_ENABLE_3D_PHYSICS=OFF -DAX_ENABLE_NAVMESH=OFF -DAX_ENABLE_MEDIA=OFF \
+            -DAX_ENABLE_WEBSOCKET=OFF -DAX_ENABLE_HTTP=OFF -DAX_ENABLE_CONSOLE=OFF
+
+      - name: Build
+        env:
+          AX_ROOT: ${{ runner.temp }}/axmol
+        run: cmake --build build_wasm --target MikumoBurst
+
+      - name: Prepare site
+        run: |
+          mkdir -p site
+          cp build_wasm/bin/MikumoBurst/MikumoBurst.{js,wasm,data} build_wasm/bin/MikumoBurst/coi-serviceworker.js site/
+          cp build_wasm/bin/MikumoBurst/MikumoBurst.html site/index.html
+          touch site/.nojekyll
+          ls -la site
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+  deploy:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

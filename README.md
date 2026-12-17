@@ -3,6 +3,12 @@
 タップ連打系バトルゲーム「みくもバースト！」のソースコードです。
 2015年に cocos2d-x v3.6 で作ったスマホアプリを、[Axmol Engine](https://github.com/axmolengine/axmol)（cocos2d-x の後継エンジン）へ移植し、ブラウザで遊べるようにする作業を進めています。
 
+## 遊ぶ
+
+https://yuuki-arc.github.io/mikumo-burst/
+
+`master` に push すると GitHub Actions（`.github/workflows/web.yml`）がブラウザ版をビルドし、GitHub Pages に公開します。PR や `epic/browser` への push ではビルドの確認だけを行います。
+
 ## フォルダ構成
 
 | パス | 内容 |
