@@ -45,7 +45,20 @@ cmake --build build --target MikumoBurst
 
 ### ブラウザ（WebAssembly）
 
-準備中です。
+[Emscripten SDK](https://emscripten.org/docs/getting_started/downloads.html) 3.1.73 を有効にした状態で、Linux と同じオプションを `emcmake` 経由で渡します。
+
+```sh
+source /path/to/emsdk/emsdk_env.sh
+emcmake cmake -S . -B build_wasm -G Ninja -DCMAKE_BUILD_TYPE=Release -DAX_WASM_THREADS=0 \
+  （上の Linux と同じ -DAX_ENABLE_... オプション）
+cmake --build build_wasm --target MikumoBurst
+```
+
+`build_wasm/bin/MikumoBurst/` に `MikumoBurst.html` / `.js` / `.wasm` / `.data` と `coi-serviceworker.js` ができます。このフォルダをそのまま静的サイトとして公開すれば遊べます（ローカル確認は `python3 -m http.server` などで）。
+
+- Axmol の WebAssembly 版はスレッドを使うため、本来はサーバーに COOP/COEP ヘッダーが必要です。GitHub Pages のようにヘッダーを設定できないホストでも動くよう、[coi-serviceworker](https://github.com/gzuidhof/coi-serviceworker)（MIT）を同梱しています。
+- ページの見た目（縦画面のフィット、読み込み表示、「タップしてスタート」）は `proj.wasm/shell.html` です。ブラウザは操作があるまで音を鳴らせないため、最初にタップしてもらっています。
+- セーブデータはブラウザの IndexedDB に保存され、再読み込みしても残ります。
 
 ## cocos2d-x 版からの主な変更
 
@@ -53,3 +66,4 @@ cmake --build build --target MikumoBurst
 - 広告（appC cloud）、ランキング（GAMERS）、Google Analytics、ストアレビューなどスマホ専用の機能は外しました。
 - 素材は高解像度版（旧 `resources-iphonehd`）だけを使います。
 - 音声は SimpleAudioEngine から `ax::AudioEngine` に置き換えました。
+- セーブデータは UserDefault から JSONDefault（JSON ファイル）に変えました。Axmol の UserDefault はブラウザでは保存内容が消えるためです。

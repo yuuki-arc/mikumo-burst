@@ -2,6 +2,7 @@
 #define __mikumoburst__UserDataStore__
 
 #include "axmol.h"
+#include "JSONDefault/JSONDefault.h"
 
 USING_NS_AX;
 
@@ -13,8 +14,11 @@ class UserDataStore
 private:
     UserDataStore();
     static UserDataStore* instance;
-    UserDefault* userDefault;
+    // 保存先（UserDefault はブラウザで mmap が永続化されないため、JSON ファイルで保存する）
+    ax::extension::JSONDefault* userDefault;
+    std::string rankListJson;
     void initialize();
+    void flush();
     
 public:
     static UserDataStore* getInstance();

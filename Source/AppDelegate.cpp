@@ -33,7 +33,11 @@ bool AppDelegate::applicationDidFinishLaunching()
     auto renderView = director->getRenderView();
     if (!renderView)
     {
-#if (AX_TARGET_PLATFORM != AX_PLATFORM_ANDROID) && (AX_TARGET_PLATFORM != AX_PLATFORM_IOS)
+#if AX_TARGET_PLATFORM == AX_PLATFORM_WASM
+        // ブラウザでは素材と同じ解像度で描画し、表示サイズは HTML 側で画面に合わせる
+        renderView = RenderViewImpl::createWithRect(
+            "みくもバースト！", Rect(0, 0, resourceSize.width, resourceSize.height));
+#elif (AX_TARGET_PLATFORM != AX_PLATFORM_ANDROID) && (AX_TARGET_PLATFORM != AX_PLATFORM_IOS)
         // PC では素材サイズの 3/4 のウィンドウで開く
         renderView = RenderViewImpl::createWithRect(
             "みくもバースト！", Rect(0, 0, resourceSize.width * 3 / 4, resourceSize.height * 3 / 4));

@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#0b2a33">
+  <title>みくもバースト！</title>
+  <!-- GitHub Pages など COOP/COEP ヘッダーを付けられないホスト向け（WASM のスレッドに必要） -->
+  <script src="coi-serviceworker.js"></script>
+  <style>
+    html, body {
+      margin: 0; padding: 0; height: 100%; overflow: hidden;
+      background: radial-gradient(circle at 50% 30%, #1d5866 0%, #0b2a33 70%);
+      font-family: "Hiragino Maru Gothic ProN", "Hiragino Sans", "Meiryo", sans-serif;
+      color: #fff;
+      -webkit-user-select: none; user-select: none;
+      -webkit-touch-callout: none; touch-action: none;
+    }
+    #stage {
+      position: fixed; inset: 0;
+      display: flex; align-items: center; justify-content: center;
+    }
+    /* 縦長 2:3 のまま画面いっぱいに収める */
+    #frame {
+      position: relative;
+      aspect-ratio: 2 / 3;
+      height: min(100dvh, 150vw);
+      box-shadow: 0 0 40px rgba(0, 0, 0, .5);
+    }
+    #canvas {
+      display: block; width: 100% !important; height: 100% !important;
+      background: #000; outline: none;
+    }
+    .overlay {
+      position: absolute; inset: 0;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.2em;
+      background: rgba(11, 42, 51, .92);
+      transition: opacity .3s;
+      text-align: center;
+    }
+    .overlay.hidden { opacity: 0; pointer-events: none; }
+    .title { font-size: clamp(22px, 7vmin, 40px); font-weight: bold; letter-spacing: .05em; }
+    #bar { width: 60%; height: 10px; border-radius: 5px; background: rgba(255, 255, 255, .2); overflow: hidden; }
+    #bar > div { height: 100%; width: 0; background: #5ee0e6; transition: width .2s; }
+    #status { font-size: 14px; opacity: .8; min-height: 1.2em; }
+    #start {
+      font: inherit; font-size: clamp(18px, 5vmin, 26px); font-weight: bold;
+      color: #0b2a33; background: #5ee0e6; border: 0; border-radius: 999px;
+      padding: .7em 1.8em; cursor: pointer;
+      box-shadow: 0 4px 0 #2a9aa0;
+    }
+    #start:active { transform: translateY(2px); box-shadow: 0 2px 0 #2a9aa0; }
+    .note { font-size: 12px; opacity: .7; }
+  </style>
+</head>
+<body>
+  <div id="stage">
+    <div id="frame">
+      <canvas id="canvas" oncontextmenu="event.preventDefault()" tabindex="-1"></canvas>
+      <div id="loading" class="overlay">
+        <div class="title">みくもバースト！</div>
+        <div id="bar"><div></div></div>
+        <div id="status">読み込み中…</div>
+      </div>
+      <div id="ready" class="overlay hidden">
+        <div class="title">みくもバースト！</div>
+        <button id="start" type="button">タップしてスタート</button>
+        <div class="note">音が出ます</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    var loadingEl = document.getElementById('loading');
+    var readyEl = document.getElementById('ready');
+    var statusEl = document.getElementById('status');
+    var barEl = document.querySelector('#bar > div');
+
+    // ブラウザは操作があるまで音を鳴らさないため、最初にタップしてもらう。
+    // ゲームはその裏で起動しておき、このタップで音声が有効になる（Emscripten の OpenAL が自動で再開する）。
+    document.getElementById('start').addEventListener('click', function () {
+      readyEl.classList.add('hidden');
+      document.getElementById('canvas').focus();
+    });
+
+    var Module = {
+      preRun: [],
+      postRun: [function () {
+        loadingEl.classList.add('hidden');
+        readyEl.classList.remove('hidden');
+      }],
+      print: function () { console.log(Array.prototype.slice.call(arguments).join(' ').replace(/\x1b\[(\d{2})?m/g, '')); },
+      printErr: function () { console.error(Array.prototype.slice.call(arguments).join(' ')); },
+      canvas: (function () {
+        var canvas = document.getElementById('canvas');
+        canvas.addEventListener('webglcontextlost', function (e) {
+          Module.ccall('axmol_webglcontextlost');
+          statusEl.textContent = '画面の描画が止まりました。ページを再読み込みしてください。';
+          loadingEl.classList.remove('hidden');
+          e.preventDefault();
+        }, false);
+        canvas.addEventListener('webglcontextrestored', function (e) { Module.ccall('axmol_webglcontextrestored'); e.preventDefault(); }, false);
+        document.addEventListener('visibilitychange', function () {
+          Module.ccall('axmol_hdoc_visibilitychange', null, ['number'], [document.hidden ? 1 : 0]);
+        });
+        return canvas;
+      })(),
+      setStatus: function (text) {
+        var m = text && text.match(/\((\d+(\.\d+)?)\/(\d+)\)/);
+        if (m) {
+          barEl.style.width = (100 * parseInt(m[1]) / parseInt(m[3])) + '%';
+          statusEl.textContent = '読み込み中…';
+        } else if (text) {
+          statusEl.textContent = '準備中…';
+        }
+      },
+      totalDependencies: 0,
+      monitorRunDependencies: function (left) {
+        this.totalDependencies = Math.max(this.totalDependencies, left);
+        if (left) Module.setStatus('(' + (this.totalDependencies - left) + '/' + this.totalDependencies + ')');
+      }
+    };
+    window.onerror = function () {
+      statusEl.textContent = 'エラーが発生しました。ページを再読み込みしてください。';
+      loadingEl.classList.remove('hidden');
+    };
+  </script>
+  <script>
+    Module.preRun.push(function () {
+      // セーブデータ（UserDefault）を IndexedDB に保存するための領域
+      addRunDependency('sync_writable_path');
+      FS.mkdir('/axmolPersistPath');
+      FS.mount(IDBFS, {}, '/axmolPersistPath');
+      FS.syncfs(true, function (err) {
+        if (err) console.error(err);
+        removeRunDependency('sync_writable_path');
+      });
+    });
+  </script>
+  {{{ SCRIPT }}}
+</body>
+</html>

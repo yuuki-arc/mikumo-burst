@@ -2,6 +2,10 @@
 #include "core/Constant.h"
 #include "core/picojson.h"
 
+#if AX_TARGET_PLATFORM == AX_PLATFORM_WASM
+#    include <emscripten.h>
+#endif
+
 USING_NS_AX;
 
 UserDataStore* UserDataStore::instance = NULL;
@@ -24,9 +28,29 @@ UserDataStore* UserDataStore::getInstance()
 
 void UserDataStore::initialize()
 {
-    userDefault = UserDefault::getInstance();
+    userDefault = ax::extension::JSONDefault::getInstance();
 }
 
+
+/**
+ *  保存内容を書き出す。ブラウザでは IndexedDB へも反映し、再読み込み後も残るようにする。
+ */
+void UserDataStore::flush()
+{
+    userDefault->flush();
+#if AX_TARGET_PLATFORM == AX_PLATFORM_WASM
+    // 連続で保存されることが多いので、まとめて 1 回だけ反映する
+    EM_ASM({
+        if (Module.mikumoSyncTimer) return;
+        Module.mikumoSyncTimer = setTimeout(function() {
+            Module.mikumoSyncTimer = null;
+            FS.syncfs(false, function(err) {
+                if (err) console.error("syncfs failed", err);
+            });
+        }, 200);
+    });
+#endif
+}
 
 void UserDataStore::setupData()
 {
@@ -56,7 +80,7 @@ StringMapVector UserDataStore::getDefaultRankList()
 void UserDataStore::setDataStoredOn()
 {
     userDefault->setBoolForKey(Constant::UserDefaultKey::DATA_STORED(), true);
-    userDefault->flush();
+    flush();
 }
 
 bool UserDataStore::isDataStored()
@@ -67,7 +91,7 @@ bool UserDataStore::isDataStored()
 void UserDataStore::setBattleCount(int value)
 {
     userDefault->setIntegerForKey(Constant::UserDefaultKey::BATTLE_COUNT(), value);
-    userDefault->flush();
+    flush();
 }
 
 int UserDataStore::getBattleCount()
@@ -78,7 +102,7 @@ int UserDataStore::getBattleCount()
 void UserDataStore::setTotalRank(int value)
 {
     userDefault->setIntegerForKey(Constant::UserDefaultKey::TOTAL_RANK(), value);
-    userDefault->flush();
+    flush();
 }
 
 int UserDataStore::getTotalRank()
@@ -100,8 +124,10 @@ void UserDataStore::setRankList(StringMapVector rankList)
         detail_list.push_back(picojson::value(detail));
     }
     value = picojson::value(detail_list);
-    userDefault->setStringForKey(Constant::UserDefaultKey::RANK_LIST(), value.serialize());
-    userDefault->flush();
+    // JSONDefault は文字列をコピーせず参照で保持するため、値はメンバに持ち続ける
+    rankListJson = value.serialize();
+    userDefault->setStringForKey(Constant::UserDefaultKey::RANK_LIST(), rankListJson.c_str());
+    flush();
 }
 
 StringMapVector UserDataStore::getRankList()
@@ -135,7 +161,7 @@ StringMapVector UserDataStore::getRankList()
 void UserDataStore::setTotalScore(int value)
 {
     userDefault->setIntegerForKey(Constant::UserDefaultKey::TOTAL_SCORE(), value);
-    userDefault->flush();
+    flush();
 }
 
 int UserDataStore::getTotalScore()
@@ -146,7 +172,7 @@ int UserDataStore::getTotalScore()
 void UserDataStore::setTotalTap(int value)
 {
     userDefault->setIntegerForKey(Constant::UserDefaultKey::TOTAL_TAP(), value);
-    userDefault->flush();
+    flush();
 }
 
 int UserDataStore::getTotalTap()
@@ -157,7 +183,7 @@ int UserDataStore::getTotalTap()
 void UserDataStore::setTotalBurst(int value)
 {
     userDefault->setIntegerForKey(Constant::UserDefaultKey::TOTAL_BURST(), value);
-    userDefault->flush();
+    flush();
 }
 
 int UserDataStore::getTotalBurst()
@@ -231,7 +257,7 @@ void UserDataStore::setScoreTable(StringMapVector scoreList)
 //        int z = (int)tmpObject["z"].get<double>();
 //        AXLOGD("x:{}, y:{}, z:{}", x, y, z);
 //    }
-    userDefault->flush();
+    flush();
 }
 
 StringMapVector UserDataStore::getScoreTable()

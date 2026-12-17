@@ -42,6 +42,12 @@ set(CMAKE_MODULE_PATH
 
 # NOTE: The order of the cmake module "include(AXGame...)" statements matters
 include(AXGameEngineOptions)
+# ブラウザ版: 縦画面に合わせた独自の HTML を使い、開発用ボタンは出さない
+if(EMSCRIPTEN)
+  set(AX_WASM_SHELL_FILE "${CMAKE_CURRENT_SOURCE_DIR}/proj.wasm/shell.html" CACHE STRING "The path of wasm shell file" FORCE)
+  set(AX_WASM_ENABLE_DEVTOOLS OFF CACHE BOOL "Enable wasm devtools" FORCE)
+endif()
+
 include(AXGameEngineSetup)
 
 # The common cross-platforms source files and header files
@@ -120,3 +126,11 @@ include(AXGamePlatformSetup)
 
 # Make sure the AXGameFinalSetup is included at the end of this file
 include(AXGameFinalSetup)
+
+if(EMSCRIPTEN)
+  # COOP/COEP ヘッダーを付けられないホスト（GitHub Pages など）でもスレッドを使えるようにする
+  add_custom_command(TARGET ${APP_NAME} POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different
+      "${CMAKE_CURRENT_SOURCE_DIR}/proj.wasm/coi-serviceworker.js"
+      "$<TARGET_FILE_DIR:${APP_NAME}>/coi-serviceworker.js")
+endif()
