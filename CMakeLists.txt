@@ -1,253 +1,122 @@
-cmake_minimum_required(VERSION 2.6)
+# /****************************************************************************
+# Copyright (c) 2013-2014 cocos2d-x.org
+# Copyright (c) 2019-present Axmol Engine contributors (see AUTHORS.md).
+#
+# https://axmol.dev/
+#
+# Permission is hereby granted, free of charge, to any person obtaining a copy
+# of this software and associated documentation files (the "Software"), to deal
+# in the Software without restriction, including without limitation the rights
+# to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+# copies of the Software, and to permit persons to whom the Software is
+# furnished to do so, subject to the following conditions:
 
-set(APP_NAME MyGame)
-project (${APP_NAME})
+# The above copyright notice and this permission notice shall be included in
+# all copies or substantial portions of the Software.
 
-include(cocos2d/build/BuildHelpers.CMakeLists.txt)
+# THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+# IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+# FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+# AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+# LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+# OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+# THE SOFTWARE.
+# ****************************************************************************/
 
-option(USE_CHIPMUNK "Use chipmunk for physics library" ON)
-option(USE_BOX2D "Use box2d for physics library" OFF)
-option(DEBUG_MODE "Debug or release?" ON)
+cmake_minimum_required(VERSION 3.22...4.1)
 
-if(DEBUG_MODE)
-  set(CMAKE_BUILD_TYPE DEBUG)
-else(DEBUG_MODE)
-  set(CMAKE_BUILD_TYPE RELEASE)
-endif(DEBUG_MODE)
+set(APP_NAME MikumoBurst)
 
-if (MSVC)
-	set(CMAKE_C_FLAGS_DEBUG "-DCOCOS2D_DEBUG=1")
-	set(CMAKE_CXX_FLAGS_DEBUG ${CMAKE_C_FLAGS_DEBUG})
+project(${APP_NAME})
 
-	set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -D_CRT_SECURE_NO_WARNINGS")
-	set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -D_CRT_SECURE_NO_WARNINGS")
-
-elseif (CMAKE_COMPILER_IS_GNUCC OR CMAKE_COMPILER_IS_GNUCXX)
-	set(CMAKE_C_FLAGS_DEBUG "-g -Wall -DCOCOS2D_DEBUG=1")
-	set(CMAKE_CXX_FLAGS_DEBUG ${CMAKE_C_FLAGS_DEBUG})
-
-	set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -std=c99")
-	set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -std=c++11")
-
+if(XCODE)
+  set(CMAKE_XCODE_GENERATE_TOP_LEVEL_PROJECT_ONLY TRUE)
 endif()
 
-if(USE_CHIPMUNK)
-  message("Using chipmunk ...")
-  add_definitions(-DCC_ENABLE_CHIPMUNK_INTEGRATION=1)
-  if(UNIX) # assuming linux
-    add_definitions(-DLINUX )
-  endif()
-elseif(USE_BOX2D)
-  message("Using box2d ...")
-  add_definitions(-DCC_ENABLE_BOX2D_INTEGRATION=1)
-  if(UNIX) # assuming linux
-    add_definitions(-DLINUX )
-  endif()
-else(USE_CHIPMUNK)
-  message(FATAL_ERROR "Must choose a physics library.")
-endif(USE_CHIPMUNK)
+set(_is_axmol_embed FALSE)
+set(_AX_USE_PREBUILT FALSE)
 
-# architecture
-if ( CMAKE_SIZEOF_VOID_P EQUAL 8 )
-set(ARCH_DIR "64-bit")
-else()
-set(ARCH_DIR "32-bit")
-endif()
-
-if( UNIX ) #assume linux
-set(GAME_SRC
-  proj.linux/main.cpp
-  Classes/AppDelegate.cpp
-  Classes/HelloWorldScene.cpp
-)
-elseif ( WIN32 )
-set(GAME_SRC
-  proj.win32/main.cpp
-  proj.win32/main.h
-  proj.win32/resource.h
-  Classes/AppDelegate.cpp
-  Classes/HelloWorldScene.cpp
-)
-endif()
-
-set(COCOS2D_ROOT ${CMAKE_SOURCE_DIR}/cocos2d)
-if (WIN32)
-include_directories(
-  ${COCOS2D_ROOT}
-  ${COCOS2D_ROOT}/cocos
-  ${COCOS2D_ROOT}/cocos/audio/include
-  ${COCOS2D_ROOT}/cocos/2d
-  ${COCOS2D_ROOT}/cocos/2d/renderer
-  ${COCOS2D_ROOT}/cocos/2d/platform
-  ${COCOS2D_ROOT}/cocos/2d/platform/desktop
-  ${COCOS2D_ROOT}/cocos/2d/platform/win32
-  ${COCOS2D_ROOT}/cocos/base
-  ${COCOS2D_ROOT}/cocos/deprecated
-  ${COCOS2D_ROOT}/cocos/physics
-  ${COCOS2D_ROOT}/cocos/editor-support
-  ${COCOS2D_ROOT}/cocos/math
-  ${COCOS2D_ROOT}/extensions
-  ${COCOS2D_ROOT}/external
-  ${COCOS2D_ROOT}/external/edtaa3func
-  ${COCOS2D_ROOT}/external/jpeg/include/win32
-  ${COCOS2D_ROOT}/external/png/include/win32
-  ${COCOS2D_ROOT}/external/tiff/include/win32
-  ${COCOS2D_ROOT}/external/webp/include/win32
-  ${COCOS2D_ROOT}/external/curl/include/win32
-  ${COCOS2D_ROOT}/external/tinyxml2
-  ${COCOS2D_ROOT}/external/unzip
-  ${COCOS2D_ROOT}/external/sqlite3/include
-  ${COCOS2D_ROOT}/external/chipmunk/include/chipmunk
-  ${COCOS2D_ROOT}/external/freetype2/include/win32
-  ${COCOS2D_ROOT}/external/websockets/include/win32
-  ${COCOS2D_ROOT}/external/spidermonkey/include/win32
-  ${COCOS2D_ROOT}/external/glfw3/include/win32
-  ${COCOS2D_ROOT}/external/win32-specific/gles/include/OGLES
-  ${COCOS2D_ROOT}/external/win32-specific/icon/include
-  ${COCOS2D_ROOT}/external/win32-specific/zlib/include
-  ${COCOS2D_ROOT}/external/xxhash
-)
-link_directories(
-  /usr/local/lib
-  ${COCOS2D_ROOT}/external/png/prebuilt/win32
-  ${COCOS2D_ROOT}/external/jpeg/prebuilt/win32
-  ${COCOS2D_ROOT}/external/tiff/prebuilt/win32
-  ${COCOS2D_ROOT}/external/glfw3/prebuilt/win32
-  ${COCOS2D_ROOT}/external/webp/prebuilt/win32
-  ${COCOS2D_ROOT}/external/curl/prebuilt/win32
-  ${COCOS2D_ROOT}/external/sqlite3/libraries/win32
-  ${COCOS2D_ROOT}/external/freetype2/prebuilt/win32
-  ${COCOS2D_ROOT}/external/websockets/prebuilt/win32
-  ${COCOS2D_ROOT}/external/spidermonkey/prebuilt/win32
-  ${COCOS2D_ROOT}/external/win32-specific/gles/prebuilt
-  ${COCOS2D_ROOT}/external/win32-specific/icon/prebuilt
-  ${COCOS2D_ROOT}/external/win32-specific/zlib/prebuilt
+set(CMAKE_MODULE_PATH
+  ${CMAKE_CURRENT_SOURCE_DIR}/cmake/modules
 )
 
-elseif(UNIX) #assumed linux
-include_directories(
-  /usr/local/include/GLFW
-  /usr/include/GLFW
-  ${COCOS2D_ROOT}
-  ${COCOS2D_ROOT}/cocos
-  ${COCOS2D_ROOT}/cocos/audio/include
-  ${COCOS2D_ROOT}/cocos/platform
-  ${COCOS2D_ROOT}/cocos/platform/desktop
-  ${COCOS2D_ROOT}/cocos/platform/linux
-  ${COCOS2D_ROOT}/cocos/editor-support
-  ${COCOS2D_ROOT}/extensions
-  ${COCOS2D_ROOT}/external
-  ${COCOS2D_ROOT}/external/edtaa3func
-  ${COCOS2D_ROOT}/external/jpeg/include/linux
-  ${COCOS2D_ROOT}/external/tiff/include/linux
-  ${COCOS2D_ROOT}/external/webp/include/linux
-  ${COCOS2D_ROOT}/external/tinyxml2
-  ${COCOS2D_ROOT}/external/unzip
-  ${COCOS2D_ROOT}/external/freetype2/include/linux
-  ${COCOS2D_ROOT}/external/websockets/include/linux
-  ${COCOS2D_ROOT}/external/spidermonkey/include/linux
-  ${COCOS2D_ROOT}/external/linux-specific/fmod/include/${ARCH_DIR}
-  ${COCOS2D_ROOT}/external/xxhash
+# NOTE: The order of the cmake module "include(AXGame...)" statements matters
+include(AXGameEngineOptions)
+include(AXGameEngineSetup)
+
+# The common cross-platforms source files and header files
+file(GLOB_RECURSE GAME_HEADER
+  Source/*.h Source/*.hpp
 )
 
-link_directories(
-  /usr/local/lib
-  ${COCOS2D_ROOT}/external/jpeg/prebuilt/linux/${ARCH_DIR}
-  ${COCOS2D_ROOT}/external/tiff/prebuilt/linux/${ARCH_DIR}
-  ${COCOS2D_ROOT}/external/webp/prebuilt/linux/${ARCH_DIR}
-  ${COCOS2D_ROOT}/external/freetype2/prebuilt/linux/${ARCH_DIR}
-  ${COCOS2D_ROOT}/external/websockets/prebuilt/linux/${ARCH_DIR}
-  ${COCOS2D_ROOT}/external/spidermonkey/prebuilt/linux/${ARCH_DIR}
-  ${COCOS2D_ROOT}/external/linux-specific/fmod/prebuilt/${ARCH_DIR}
+file(GLOB_RECURSE GAME_SOURCE
+  Source/*.cpp Source/*.c
 )
+
+set(GAME_INC_DIRS
+  "${CMAKE_CURRENT_SOURCE_DIR}/Source"
+)
+
+set(content_folder
+  "${CMAKE_CURRENT_SOURCE_DIR}/Content"
+)
+
+if(APPLE)
+  ax_mark_multi_resources(common_content_files RES_TO "Resources" FOLDERS ${content_folder})
+elseif(WINDOWS)
+  ax_mark_multi_resources(common_content_files RES_TO "Content" FOLDERS ${content_folder})
 endif()
 
-if(USE_CHIPMUNK)
+include(AXGameSourceSetup)
 
-	include_directories(${COCOS2D_ROOT}/external/chipmunk/include/chipmunk)
-	# chipmunk library
-	add_subdirectory(${COCOS2D_ROOT}/external/chipmunk/src)
+# mark app complie info and libs info
+set(APP_SOURCES
+  ${GAME_HEADER}
+  ${GAME_SOURCE}
+)
+
+if(LINUX OR MACOSX OR WINDOWS)
+  option(_AX_TESTS "Enable doctest" OFF)
 endif()
 
-if(USE_BOX2D)
-	# box2d library
-	add_subdirectory(${COCOS2D_ROOT}/external/Box2D)
-endif()
+if(_AX_TESTS)
+  set(TEST_TARGET_NAME "${APP_NAME}_test")
 
-# unzip library
-add_subdirectory(${COCOS2D_ROOT}/external/unzip)
+  file(GLOB_RECURSE TEST_HEADER CONFIGURE_DEPENDS
+    Tests/*.h Tests/*.hpp
+  )
+  list(APPEND TEST_HEADER ${GAME_HEADER})
 
-# tinyxml2 library
-add_subdirectory(${COCOS2D_ROOT}/external/tinyxml2)
+  file(GLOB_RECURSE TEST_SOURCE CONFIGURE_DEPENDS
+    Tests/*.cpp Tests/*.c
+  )
+  list(APPEND TEST_SOURCE ${GAME_SOURCE})
 
-# audio
-add_subdirectory(${COCOS2D_ROOT}/cocos/audio)
-
-# xxhash library
-add_subdirectory(${COCOS2D_ROOT}/external/xxhash)
-
-# cocos2d
-add_subdirectory(${COCOS2D_ROOT}/cocos)
-
-# extensions
-add_subdirectory(${COCOS2D_ROOT}/extensions)
-
-## Editor Support
-
-# spine
-add_subdirectory(${COCOS2D_ROOT}/cocos/editor-support/spine)
-
-# cocosbuilder
-add_subdirectory(${COCOS2D_ROOT}/cocos/editor-support/cocosbuilder)
-
-# cocostudio
-add_subdirectory(${COCOS2D_ROOT}/cocos/editor-support/cocostudio)
-
-if ( WIN32 )
-	# add the executable
-	add_executable(${APP_NAME}
-	  WIN32
-	  ${GAME_SRC}
-	)
-else()
-	# add the executable
-	add_executable(${APP_NAME}
-	  ${GAME_SRC}
-	)
-endif()
-
-if ( CMAKE_SIZEOF_VOID_P EQUAL 8 )
-set(FMOD_LIB "fmodex64")
-else()
-set(FMOD_LIB "fmodex")
-endif()
-
-target_link_libraries(${APP_NAME}
-  spine
-  cocostudio
-  cocosbuilder
-  extensions
-  audio
-  cocos2d
+  set(TEST_TARGET_SOURCES
+    ${APP_SOURCES}
+    ${TEST_HEADER}
+    ${TEST_SOURCE}
   )
 
-set(APP_BIN_DIR "${CMAKE_BINARY_DIR}/bin")
-
-set_target_properties(${APP_NAME} PROPERTIES
-     RUNTIME_OUTPUT_DIRECTORY  "${APP_BIN_DIR}")
-
-if ( WIN32 )
-  #also copying dlls to binary directory for the executable to run
-  pre_build(${APP_NAME}
-    COMMAND ${CMAKE_COMMAND} -E remove_directory ${APP_BIN_DIR}/Resources
-    COMMAND ${CMAKE_COMMAND} -E copy_directory ${CMAKE_CURRENT_SOURCE_DIR}/Resources ${APP_BIN_DIR}/Resources
-    COMMAND ${CMAKE_COMMAND} -E copy ${COCOS2D_ROOT}/external/win32-specific/gles/prebuilt/glew32.dll ${APP_BIN_DIR}/${CMAKE_BUILD_TYPE}
-	COMMAND ${CMAKE_COMMAND} -E copy ${COCOS2D_ROOT}/external/win32-specific/zlib/prebuilt/zlib1.dll ${APP_BIN_DIR}/${CMAKE_BUILD_TYPE}
-	)
-else()
-  pre_build(${APP_NAME}
-    COMMAND ${CMAKE_COMMAND} -E remove_directory ${APP_BIN_DIR}/Resources
-    COMMAND ${CMAKE_COMMAND} -E copy_directory ${CMAKE_CURRENT_SOURCE_DIR}/Resources ${APP_BIN_DIR}/Resources
-    )
-
+ set(TEST_INC_DIRS
+   "${CMAKE_CURRENT_SOURCE_DIR}/Tests"
+   "${CMAKE_CURRENT_SOURCE_DIR}/Source"
+ )
 endif()
+
+include(AXGameTargetSetup)
+
+# mark app resources, resource will be copy auto after mark
+ax_setup_app_config(${APP_NAME})
+
+if(_AX_TESTS)
+  ax_setup_app_config(${TEST_TARGET_NAME} CONSOLE)
+endif()
+
+# Add any libraries you need to link to the project after this point
+
+# Default Platform-specific setup
+include(AXGamePlatformSetup)
+
+# Make sure the AXGameFinalSetup is included at the end of this file
+include(AXGameFinalSetup)
