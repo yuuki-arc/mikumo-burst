@@ -5,9 +5,9 @@
 
 ## 遊ぶ
 
-https://yuukiar.co/mikumo-burst/
+https://yuukiar.co/games/mikumo-burst/
 
-独自ドメイン（yuukiar.co）を設定した GitHub Pages のプロジェクトサイトとして公開します。`master` に push すると GitHub Actions（`.github/workflows/web.yml`）がブラウザ版をビルドし、GitHub Pages に公開します。PR や `epic/browser` への push ではビルドの確認だけを行います。
+`master` に push すると GitHub Actions（`.github/workflows/web.yml`）がブラウザ版をビルドし、[games リポジトリ](https://github.com/yuuki-arc/games)（GitHub Pages で `yuukiar.co/games/` として公開）の `mikumo-burst/` に書き込みます。書き込みにはリポジトリシークレット `GAMES_DEPLOY_TOKEN`（games リポジトリの Contents を読み書きできるトークン）が必要です。PR や `epic/browser` への push ではビルドの確認だけを行います。
 
 ## フォルダ構成
 

@@ -1,4 +1,5 @@
-# ブラウザ（WebAssembly）版をビルドし、master への push で GitHub Pages に公開する
+# ブラウザ（WebAssembly）版をビルドし、master への push で games リポジトリ
+# （GitHub Pages: https://yuukiar.co/games/）の mikumo-burst/ に公開する
 name: Web build
 
 on:
@@ -69,20 +70,43 @@ jobs:
           touch site/.nojekyll
           ls -la site
 
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-artifact@v4
         with:
+          name: site
           path: site
+          include-hidden-files: true
 
   deploy:
     if: github.event_name == 'push' && github.ref == 'refs/heads/master'
     needs: build
     runs-on: ubuntu-24.04
-    permissions:
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+    concurrency:
+      group: deploy-games
+      cancel-in-progress: false
     steps:
-      - id: deployment
-        uses: actions/deploy-pages@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: site
+          path: site
+
+      - name: Checkout games repository
+        uses: actions/checkout@v4
+        with:
+          repository: yuuki-arc/games
+          token: ${{ secrets.GAMES_DEPLOY_TOKEN }}
+          path: games
+
+      - name: Publish to games/mikumo-burst
+        run: |
+          rsync -a --delete --exclude .nojekyll site/ games/mikumo-burst/
+          touch games/.nojekyll
+          cd games
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "No changes to publish"
+            exit 0
+          fi
+          git commit -m "Publish mikumo-burst ${GITHUB_SHA::7}"
+          git push
