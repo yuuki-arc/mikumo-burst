@@ -5,9 +5,9 @@
 
 ## 遊ぶ
 
-https://yuuki-arc.github.io/mikumo-burst/
+https://yuukiar.co/mikumo-burst/
 
-`master` に push すると GitHub Actions（`.github/workflows/web.yml`）がブラウザ版をビルドし、GitHub Pages に公開します。PR や `epic/browser` への push ではビルドの確認だけを行います。
+独自ドメイン（yuukiar.co）を設定した GitHub Pages のプロジェクトサイトとして公開します。`master` に push すると GitHub Actions（`.github/workflows/web.yml`）がブラウザ版をビルドし、GitHub Pages に公開します。PR や `epic/browser` への push ではビルドの確認だけを行います。
 
 ## フォルダ構成
 
