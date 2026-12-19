@@ -6,6 +6,10 @@
 #include "resources/UserDataStore.h"
 #include "scene/TitleScene.h"
 
+#if defined(__EMSCRIPTEN__)
+#    include <emscripten/emscripten.h>
+#endif
+
 USING_NS_AX;
 
 namespace
@@ -78,8 +82,14 @@ bool AppDelegate::applicationDidFinishLaunching()
         UserDataStore::getInstance()->setupData();
     }
 
+#if defined(__EMSCRIPTEN__)
+    // ブラウザ版は「タップしてスタート」が押されるまで空の画面で待ち、
+    // 押されたら mikumo_start() でタイトル画面を始める（演出と BGM を頭から見せるため）
+    director->runWithScene(Scene::create());
+#else
     // タイトル画面を生成する
     director->runWithScene(TitleScene::createScene());
+#endif
 
     return true;
 }
@@ -97,3 +107,16 @@ void AppDelegate::applicationWillEnterForeground()
     Director::getInstance()->startAnimation();
     AudioEngine::resumeAll();
 }
+
+#if defined(__EMSCRIPTEN__)
+extern "C" EMSCRIPTEN_KEEPALIVE void mikumo_start()
+{
+    static bool started = false;
+    if (started)
+    {
+        return;
+    }
+    started = true;
+    Director::getInstance()->replaceScene(TitleScene::createScene());
+}
+#endif

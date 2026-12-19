@@ -90,7 +90,17 @@ namespace CcbLayout
         button->setTitleColorForState(style.titleHighlighted, Control::State::HIGH_LIGHTED);
         button->setTitleColorForState(style.titleNormal, Control::State::DISABLED);
         button->setPreferredSize(preferredSize);
-        button->setLabelAnchorPoint(style.labelAnchorPoint);
+        // CocosBuilder の labelAnchorPoint は元環境（iOS の Verdana など）のラベルの高さを前提にしている。
+        // ブラウザではシステムフォントのラベルが低くなり、ラベルが中央寄りにずれてアイコンに重なるため、
+        // 元の高さ（フォントサイズ×1.215）で計算した中心位置になるようアンカーを補正する。
+        Vec2 anchor = style.labelAnchorPoint;
+        float labelHeight = label->getContentSize().height;
+        if (labelHeight > 0.0f)
+        {
+            float originalHeight = style.fontSize * 1.215f;
+            anchor.y = 0.5f + (anchor.y - 0.5f) * originalHeight / labelHeight;
+        }
+        button->setLabelAnchorPoint(anchor);
         button->setZoomOnTouchDown(style.zoomOnTouchDown);
         button->setPosition(percent(parent, px, py));
 
