@@ -84,6 +84,9 @@
       Module.ccall('mikumo_start');
     });
 
+    var errLines = [];
+    var shownDetails = [];
+
     var Module = {
       preRun: [],
       postRun: [function () {
@@ -91,7 +94,13 @@
         readyEl.classList.remove('hidden');
       }],
       print: function () { console.log(Array.prototype.slice.call(arguments).join(' ').replace(/\x1b\[(\d{2})?m/g, '')); },
-      printErr: function () { console.error(Array.prototype.slice.call(arguments).join(' ')); },
+      printErr: function () {
+        var line = Array.prototype.slice.call(arguments).join(' ');
+        console.error(line);
+        // 直近のエラー出力をエラー画面に出すために残しておく
+        errLines.push(line);
+        if (errLines.length > 6) errLines.shift();
+      },
       canvas: (function () {
         var canvas = document.getElementById('canvas');
         canvas.addEventListener('webglcontextlost', function (e) {
@@ -131,11 +140,13 @@
         d.style.cssText = 'margin-top:8px;font-size:11px;opacity:.7;word-break:break-all;max-width:90%;user-select:text;-webkit-user-select:text';
         statusEl.parentNode.appendChild(d);
       }
-      if (detail) d.textContent = String(detail).slice(0, 300);
+      if (detail) shownDetails.push(String(detail).slice(0, 200));
+      d.textContent = shownDetails.concat(errLines).join('\n').slice(-800);
+      d.style.whiteSpace = 'pre-wrap';
       loadingEl.classList.remove('hidden');
     }
     window.onerror = function (msg, src, line, col, err) {
-      showError((err && err.stack ? err.stack.split('\n')[0] : msg) + (line ? ' @' + line + ':' + col : ''));
+      showError((err && err.message ? err.message : msg) + (line ? ' @' + line + ':' + col : ''));
     };
     window.addEventListener('unhandledrejection', function (e) {
       showError(e.reason && (e.reason.message || e.reason));
