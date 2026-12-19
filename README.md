@@ -7,7 +7,7 @@
 
 https://yuukiar.co/games/mikumo-burst/
 
-`master` に push すると GitHub Actions（`.github/workflows/web.yml`）がブラウザ版をビルドし、[games リポジトリ](https://github.com/yuuki-arc/games)（GitHub Pages で `yuukiar.co/games/` として公開）の `mikumo-burst/` に書き込みます。書き込みにはリポジトリシークレット `GAMES_DEPLOY_TOKEN`（games リポジトリの Contents を読み書きできるトークン）が必要です。PR や `epic/browser` への push ではビルドの確認だけを行います。
+`master` に push すると GitHub Actions（`.github/workflows/web.yml`）がブラウザ版をビルドし、[games リポジトリ](https://github.com/yuuki-arc/games)（GitHub Pages で `yuukiar.co/games/` として公開）の `mikumo-burst/` に書き込みます。書き込みにはリポジトリシークレット `GAMES_DEPLOY_TOKEN`（games リポジトリの Contents を読み書きできるトークン）が必要です。このリポジトリのブランチから PR を作る・更新すると、そのビルドが確認用の https://yuukiar.co/games/mikumo-burst-preview/ に置かれます（最後に更新された PR の内容になります。検索エンジンには出ません）。マージ前に実機で確かめるときに使います。`epic/browser` への push ではビルドの確認だけを行います。
 
 ## フォルダ構成
 

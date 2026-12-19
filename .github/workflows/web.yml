@@ -1,5 +1,6 @@
-# ブラウザ（WebAssembly）版をビルドし、master への push で games リポジトリ
-# （GitHub Pages: https://yuukiar.co/games/）の mikumo-burst/ に公開する
+# ブラウザ（WebAssembly）版をビルドし、games リポジトリ（GitHub Pages: https://yuukiar.co/games/）に公開する
+# - master への push: mikumo-burst/（本番）
+# - このリポジトリ内のブランチからの PR: mikumo-burst-preview/（実機確認用。最後に更新された PR の内容になる）
 name: Web build
 
 on:
@@ -77,7 +78,10 @@ jobs:
           include-hidden-files: true
 
   deploy:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+    # フォークからの PR ではシークレットが使えないため、同じリポジトリの PR だけプレビューを出す
+    if: >-
+      (github.event_name == 'push' && github.ref == 'refs/heads/master') ||
+      (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)
     needs: build
     runs-on: ubuntu-24.04
     concurrency:
@@ -96,9 +100,31 @@ jobs:
           token: ${{ secrets.GAMES_DEPLOY_TOKEN }}
           path: games
 
-      - name: Publish to games/mikumo-burst
+      - name: Choose target
+        id: target
+        env:
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
         run: |
-          rsync -a --delete --exclude .nojekyll site/ games/mikumo-burst/
+          if [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
+            echo "dir=mikumo-burst-preview" >> "$GITHUB_OUTPUT"
+            echo "label=preview PR #${PR_NUMBER} ${HEAD_SHA::7}" >> "$GITHUB_OUTPUT"
+            # プレビューは検索に出さず、タブのタイトルで本番と見分けられるようにする
+            sed -i \
+              -e 's|<head>|<head>\n  <meta name="robots" content="noindex, nofollow">|' \
+              -e "s|<title>|<title>[PR #${PR_NUMBER}] |" \
+              site/index.html
+          else
+            echo "dir=mikumo-burst" >> "$GITHUB_OUTPUT"
+            echo "label=${HEAD_SHA::7}" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Publish to games/${{ steps.target.outputs.dir }}
+        env:
+          TARGET_DIR: ${{ steps.target.outputs.dir }}
+          LABEL: ${{ steps.target.outputs.label }}
+        run: |
+          rsync -a --delete --exclude .nojekyll site/ "games/${TARGET_DIR}/"
           touch games/.nojekyll
           cd games
           git config user.name "github-actions[bot]"
@@ -108,5 +134,5 @@ jobs:
             echo "No changes to publish"
             exit 0
           fi
-          git commit -m "Publish mikumo-burst ${GITHUB_SHA::7}"
+          git commit -m "Publish ${TARGET_DIR} (${LABEL})"
           git push
