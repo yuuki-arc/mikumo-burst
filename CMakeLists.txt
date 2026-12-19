@@ -128,8 +128,6 @@ include(AXGamePlatformSetup)
 include(AXGameFinalSetup)
 
 if(EMSCRIPTEN)
-  # エラー時のスタックに関数名が出るよう、wasm に関数名を残す（端末ごとの不具合調査用）
-  target_link_options(${APP_NAME} PRIVATE --profiling-funcs)
   # COOP/COEP ヘッダーを付けられないホスト（GitHub Pages など）でもスレッドを使えるようにする
   add_custom_command(TARGET ${APP_NAME} POST_BUILD
     COMMAND ${CMAKE_COMMAND} -E copy_if_different
