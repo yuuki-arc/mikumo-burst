@@ -140,13 +140,16 @@
         d.style.cssText = 'margin-top:8px;font-size:11px;opacity:.7;word-break:break-all;max-width:90%;user-select:text;-webkit-user-select:text';
         statusEl.parentNode.appendChild(d);
       }
-      if (detail) shownDetails.push(String(detail).slice(0, 200));
-      d.textContent = shownDetails.concat(errLines).join('\n').slice(-800);
+      if (detail) shownDetails.push(String(detail).slice(0, 1200));
+      d.textContent = shownDetails.concat(errLines).join('\n').slice(-1600);
       d.style.whiteSpace = 'pre-wrap';
       loadingEl.classList.remove('hidden');
     }
     window.onerror = function (msg, src, line, col, err) {
-      showError((err && err.message ? err.message : msg) + (line ? ' @' + line + ':' + col : ''));
+      var stack = err && err.stack ? '\n' + err.stack.split('\n').slice(0, 12).map(function (l) {
+        return l.replace(/https?:\/\/[^ )]*\//g, '');
+      }).join('\n') : '';
+      showError((err && err.message ? err.message : msg) + (line ? ' @' + line + ':' + col : '') + stack);
     };
     window.addEventListener('unhandledrejection', function (e) {
       showError(e.reason && (e.reason.message || e.reason));
