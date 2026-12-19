@@ -7,7 +7,7 @@
 
 https://yuukiar.co/games/mikumo-burst/
 
-`master` に push すると GitHub Actions（`.github/workflows/web.yml`）がブラウザ版をビルドし、[games リポジトリ](https://github.com/yuuki-arc/games)（GitHub Pages で `yuukiar.co/games/` として公開）の `mikumo-burst/` に書き込みます。書き込みにはリポジトリシークレット `GAMES_DEPLOY_TOKEN`（games リポジトリの Contents を読み書きできるトークン）が必要です。マージ前に実機で確かめたいときは、確認用の https://yuukiar.co/games/mikumo-burst-preview/ に公開できます（検索エンジンには出ません）。PR に `preview` ラベルを付けるか、Actions の「Web build」を「Run workflow」で preview にチェックを入れて実行します。ラベルは公開後に自動で外れるので、更新後にもう一度公開するときは付け直してください。`epic/browser` への push ではビルドの確認だけを行います。
+`master` に push すると GitHub Actions（`.github/workflows/web.yml`）がブラウザ版をビルドし、[games リポジトリ](https://github.com/yuuki-arc/games)（GitHub Pages で `yuukiar.co/games/` として公開）の `mikumo-burst/` に書き込みます。書き込みにはリポジトリシークレット `GAMES_DEPLOY_TOKEN`（games リポジトリの Contents を読み書きできるトークン）が必要です。マージ前に実機で確かめたいときは、確認用の https://yuukiar.co/games/mikumo-burst-preview/ に公開できます（検索エンジンには出ません）。GitHub の Actions で「Web build」を開き、「Run workflow」でブランチを選んで preview にチェックを入れて実行します。PR を作らなくても公開できます。`epic/browser` への push ではビルドの確認だけを行います。
 
 ## フォルダ構成
 
