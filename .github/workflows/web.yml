@@ -1,19 +1,28 @@
 # ブラウザ（WebAssembly）版をビルドし、games リポジトリ（GitHub Pages: https://yuukiar.co/games/）に公開する
 # - master への push: mikumo-burst/（本番）
-# - このリポジトリ内のブランチからの PR: mikumo-burst-preview/（実機確認用。最後に更新された PR の内容になる）
+# - 実機確認用 mikumo-burst-preview/ には、指示したときだけ公開する
+#   - PR に preview ラベルを付ける（公開後にラベルは自動で外れるので、再公開は付け直す）
+#   - または Actions の「Run workflow」で preview にチェックを入れて実行する
 name: Web build
 
 on:
   push:
     branches: [master, epic/browser]
   pull_request:
+    types: [opened, synchronize, reopened, labeled]
   workflow_dispatch:
+    inputs:
+      preview:
+        description: "ビルドを確認用 URL（mikumo-burst-preview）に公開する"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
 concurrency:
-  group: web-${{ github.ref }}
+  # ラベルを付けたときの実行が、通常のビルドを取り消さないように分ける
+  group: web-${{ github.ref }}-${{ github.event.action == 'labeled' && github.event.label.name || 'build' }}
   cancel-in-progress: true
 
 env:
@@ -23,6 +32,8 @@ env:
 
 jobs:
   build:
+    # preview 以外のラベルを付けたときはビルドしない
+    if: github.event.action != 'labeled' || github.event.label.name == 'preview'
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
@@ -81,9 +92,15 @@ jobs:
     # フォークからの PR ではシークレットが使えないため、同じリポジトリの PR だけプレビューを出す
     if: >-
       (github.event_name == 'push' && github.ref == 'refs/heads/master') ||
-      (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)
+      (github.event_name == 'workflow_dispatch' && inputs.preview) ||
+      (github.event_name == 'pull_request' && github.event.action == 'labeled' &&
+       github.event.label.name == 'preview' &&
+       github.event.pull_request.head.repo.full_name == github.repository)
     needs: build
     runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      pull-requests: write
     concurrency:
       group: deploy-games
       cancel-in-progress: false
@@ -106,13 +123,14 @@ jobs:
           PR_NUMBER: ${{ github.event.pull_request.number }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
         run: |
-          if [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
+          if [ "$GITHUB_EVENT_NAME" != "push" ]; then
+            if [ -n "$PR_NUMBER" ]; then tag="PR #${PR_NUMBER}"; else tag="${GITHUB_REF_NAME}"; fi
             echo "dir=mikumo-burst-preview" >> "$GITHUB_OUTPUT"
-            echo "label=preview PR #${PR_NUMBER} ${HEAD_SHA::7}" >> "$GITHUB_OUTPUT"
+            echo "label=preview ${tag} ${HEAD_SHA::7}" >> "$GITHUB_OUTPUT"
             # プレビューは検索に出さず、タブのタイトルで本番と見分けられるようにする
             sed -i \
               -e 's|<head>|<head>\n  <meta name="robots" content="noindex, nofollow">|' \
-              -e "s|<title>|<title>[PR #${PR_NUMBER}] |" \
+              -e "s|<title>|<title>[${tag}] |" \
               site/index.html
           else
             echo "dir=mikumo-burst" >> "$GITHUB_OUTPUT"
@@ -136,3 +154,10 @@ jobs:
           fi
           git commit -m "Publish ${TARGET_DIR} (${LABEL})"
           git push
+
+      - name: Remove preview label
+        if: github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: gh api -X DELETE "repos/${GITHUB_REPOSITORY}/issues/${PR_NUMBER}/labels/preview" || true
