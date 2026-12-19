@@ -121,10 +121,26 @@
         if (left) Module.setStatus('(' + (this.totalDependencies - left) + '/' + this.totalDependencies + ')');
       }
     };
-    window.onerror = function () {
+    // エラーの内容も小さく表示して、端末ごとの不具合を調べられるようにする
+    function showError(detail) {
       statusEl.textContent = 'エラーが発生しました。ページを再読み込みしてください。';
+      var d = document.getElementById('errdetail');
+      if (!d) {
+        d = document.createElement('div');
+        d.id = 'errdetail';
+        d.style.cssText = 'margin-top:8px;font-size:11px;opacity:.7;word-break:break-all;max-width:90%;user-select:text;-webkit-user-select:text';
+        statusEl.parentNode.appendChild(d);
+      }
+      if (detail) d.textContent = String(detail).slice(0, 300);
       loadingEl.classList.remove('hidden');
+    }
+    window.onerror = function (msg, src, line, col, err) {
+      showError((err && err.stack ? err.stack.split('\n')[0] : msg) + (line ? ' @' + line + ':' + col : ''));
     };
+    window.addEventListener('unhandledrejection', function (e) {
+      showError(e.reason && (e.reason.message || e.reason));
+    });
+    Module.onAbort = function (what) { showError('abort: ' + what); };
   </script>
   <script>
     Module.preRun.push(function () {
