@@ -31,6 +31,10 @@ bool TitleScene::init()
     // エフェクト
     ParticleSystemQuad* particle1 = ParticleSystemQuad::create("particle/title_particle1.plist");
     particle1->setPosition(Vec2(screenSize.width * 14 / 40, screenSize.height * 13 / 40));
+    // 元データは寿命 0.19±10 秒で、乱数しだいで寿命が 0 以下になり光が出ないことがあるため、
+    // 必ず 1〜9 秒の寿命で光るようにする
+    particle1->setLife(5.0f);
+    particle1->setLifeVar(4.0f);
     this->addChild(particle1);
     ParticleSystemQuad* particle2 = ParticleSystemQuad::create("particle/title_particle2.plist");
     particle2->setPosition(Vec2(screenSize.width / 2, screenSize.height / 2));

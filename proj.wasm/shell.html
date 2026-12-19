@@ -77,10 +77,11 @@
     var barEl = document.querySelector('#bar > div');
 
     // ブラウザは操作があるまで音を鳴らさないため、最初にタップしてもらう。
-    // ゲームはその裏で起動しておき、このタップで音声が有効になる（Emscripten の OpenAL が自動で再開する）。
+    // ゲームはその裏で読み込んでおき、このタップでタイトル画面を始める（音声も Emscripten の OpenAL が自動で再開する）。
     document.getElementById('start').addEventListener('click', function () {
       readyEl.classList.add('hidden');
       document.getElementById('canvas').focus();
+      Module.ccall('mikumo_start');
     });
 
     var Module = {
